@@ -32,7 +32,7 @@ export const api = {
     method: 'POST',
     body: JSON.stringify({ user_id: userId, event_id: eventId }),
   }),
-  attendees: (eventId, organizerId) => request(`/api/events/${encodeURIComponent(eventId)}/registrations${organizerId ? `?organizer_id=${encodeURIComponent(organizerId)}` : ''}`),
+  attendees: (eventId) => request(`/api/events/${encodeURIComponent(eventId)}/registrations`),
 };
 
 export function unwrapList(payload, keys = []) {

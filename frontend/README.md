@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-The event and registration API uses `https://demo-vsnp.onrender.com`. The profile picker reads only `users.id` directly from Supabase when opened. Copy `.env.example` to `.env` and set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+The event and registration API uses `https://campus-connect-2-ljqi.onrender.com`. The profile picker reads only `users.id` directly from Supabase when opened. Copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 ## API integration
 

@@ -25,6 +25,7 @@ const labelDate = (value) => {
   return new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
 };
 const titleCase = (value) => String(value || 'Campus life').replace(/[_-]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+const registrationClosed = (status) => ['closed', 'cancelled', 'canceled', 'full', 'completed', 'ended'].includes(String(status || '').toLowerCase());
 const readLocalId = () => { try { return localStorage.getItem('uloop-user-id') || ''; } catch { return ''; } };
 
 function Glyph({ children, className = '' }) { return <span aria-hidden="true" className={`glyph ${className}`}>{children}</span>; }
@@ -96,7 +97,7 @@ function App() {
   }), [events, filter, search]);
   const registrationIds = useMemo(() => new Set(registrations.map((item) => String(item.eventId))), [registrations]);
   const totalAttendees = registrations.length;
-  const openEvents = events.filter((event) => String(event.status).toLowerCase() === 'open').length;
+  const openEvents = events.filter((event) => !registrationClosed(event.status)).length;
   const categories = useMemo(() => {
     const counts = new Map();
     events.forEach((event) => counts.set(titleCase(event.category), (counts.get(titleCase(event.category)) || 0) + 1));
@@ -160,10 +161,9 @@ function App() {
   const loadAttendees = async (event) => {
     const eventId = idOf(event);
     if (attendeesEvent === String(eventId)) { setAttendeesEvent(''); return; }
-    if (!userId) { setToast('Choose your profile ID before loading this event roster.'); return; }
     setAttendeesEvent(String(eventId)); setAttendeeLoading(true); setAttendeeError(''); setAttendees([]);
     try {
-      const result = await api.attendees(eventId, userId);
+      const result = await api.attendees(eventId);
       setAttendees(unwrapList(result, ['registrations', 'attendees', 'items']));
     } catch (error) { setAttendeeError(error.message); }
     finally { setAttendeeLoading(false); }
@@ -235,17 +235,18 @@ function App() {
       <footer className="footer"><a className="brand footer-brand" href="#top" onClick={() => setView('discover')}><span className="brand-mark">U</span><span>U-Loop</span></a><span>Campus feels better together <i>♥</i></span><span className="footer-api">CONNECTED TO {new URL(api.base).hostname.toUpperCase()}</span></footer>
     </main>
 
-    {selected && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" onClick={() => setSelected(null)} aria-label="Close event details">×</button><div className="detail-art"><span>{iconFor(selected.category)}</span><span className="art-label">CAMPUS EVENT · {titleCase(selected.category)}</span></div><div className="detail-content"><div className="eyebrow-small">{detailLoading ? 'REFRESHING EVENT DETAILS…' : `EVENT · ${selected.id}`}</div><h2 id="detail-title">{selected.title}</h2><p className="detail-description">{selected.description || 'A chance to meet, make, and experience something new on campus.'}</p><div className="detail-facts"><div><span>WHEN</span><strong>{labelDate(selected.date)}</strong></div><div><span>WHERE</span><strong>{selected.venue}</strong></div><div><span>STATUS</span><strong>{titleCase(selected.status)}</strong></div><div><span>CAPACITY</span><strong>{selected.capacity ?? 'Not listed'}</strong></div></div><div className="detail-actions"><button className={registrationIds.has(String(selected.id)) ? 'registered-button' : 'plum-button'} disabled={busyEvent === String(selected.id)} onClick={() => registerFor(selected)}>{registrationIds.has(String(selected.id)) ? 'You’re registered ✓' : busyEvent === String(selected.id) ? 'Saving…' : 'Register for this event'} <span>↗</span></button><span className="api-label">GET /api/events/{'{id}'}</span></div></div></section></div>}
+    {selected && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="modal-close" onClick={() => setSelected(null)} aria-label="Close event details">×</button><div className="detail-art"><span>{iconFor(selected.category)}</span><span className="art-label">CAMPUS EVENT · {titleCase(selected.category)}</span></div><div className="detail-content"><div className="eyebrow-small">{detailLoading ? 'REFRESHING EVENT DETAILS…' : `EVENT · ${selected.id}`}</div><h2 id="detail-title">{selected.title}</h2><p className="detail-description">{selected.description || 'A chance to meet, make, and experience something new on campus.'}</p><div className="detail-facts"><div><span>WHEN</span><strong>{labelDate(selected.date)}</strong></div><div><span>WHERE</span><strong>{selected.venue}</strong></div><div><span>STATUS</span><strong>{titleCase(selected.status)}</strong></div><div><span>CAPACITY</span><strong>{selected.capacity ?? 'Not listed'}</strong></div></div><div className="detail-actions"><button className={registrationIds.has(String(selected.id)) ? 'registered-button' : 'plum-button'} disabled={busyEvent === String(selected.id) || registrationClosed(selected.status)} onClick={() => registerFor(selected)}>{registrationIds.has(String(selected.id)) ? 'You’re registered ✓' : busyEvent === String(selected.id) ? 'Saving…' : registrationClosed(selected.status) ? 'Registration closed' : 'Register for this event'} <span>↗</span></button><span className="api-label">GET /api/events/{'{id}'}</span></div></div></section></div>}
     {toast && <div className="toast" role="status"><span>✳</span>{toast}<button onClick={() => setToast('')} aria-label="Dismiss">×</button></div>}
   </div>;
 }
 
 function EventCard({ event, index, registered, busy, onDetails, onRegister }) {
+  const closed = registrationClosed(event.status);
   return <article className={`event-card event-tone-${index % 4}`}>
     <div className="event-card-top"><span className="category-tag"><i>{iconFor(event.category)}</i>{titleCase(event.category)}</span><span className={`status-tag ${String(event.status).toLowerCase() === 'open' ? 'status-open' : ''}`}>{titleCase(event.status)}</span></div>
     <div className="event-illustration"><div className="illustration-orbit"/><span>{iconFor(event.category)}</span><small>{String(event.category).toUpperCase()}</small></div>
     <div className="event-card-copy"><span className="event-date">{labelDate(event.date)}</span><button className="event-title" onClick={() => onDetails(event)}>{event.title}</button><p>{event.description || 'A little something happening on campus. Open for details.'}</p><div className="event-place"><Glyph>⌖</Glyph>{event.venue}</div></div>
-    <div className="event-card-bottom"><button className="details-link" onClick={() => onDetails(event)}>View event details <span>↗</span></button><button className={registered ? 'rsvp-btn registered-button' : 'rsvp-btn'} disabled={busy || registered || String(event.status).toLowerCase() !== 'open'} onClick={() => onRegister(event)}>{registered ? 'Registered ✓' : busy ? 'Saving…' : 'Join event'}</button></div>
+    <div className="event-card-bottom"><button className="details-link" onClick={() => onDetails(event)}>View event details <span>↗</span></button><button className={registered ? 'rsvp-btn registered-button' : 'rsvp-btn'} disabled={busy || registered || closed} onClick={() => onRegister(event)}>{registered ? 'Registered ✓' : busy ? 'Saving…' : closed ? 'Registration closed' : 'Join event'}</button></div>
   </article>;
 }
 
