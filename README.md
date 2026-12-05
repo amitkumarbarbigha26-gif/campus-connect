@@ -1,6 +1,18 @@
 # Campus Connect
 
-Campus Connect is a Flask API backed by Supabase. The API source and its pinned Python dependencies are in `backend/`; `render.yaml` configures the Render web service.
+Campus Connect includes a Flask API backed by Supabase and the U-Loop React frontend. `backend/` contains the API and its pinned Python dependencies; `frontend/` contains the event website. The root `render.yaml` configures both Render services.
+
+## Run the frontend locally
+
+1. In `frontend/`, copy `.env.example` to `.env.local`.
+2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from your Supabase project. The profile picker reads only `users.id` and requires the project to allow anonymous reads for those IDs.
+3. Install dependencies and start Vite:
+
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
 ## Run locally
 
@@ -22,10 +34,11 @@ Campus Connect is a Flask API backed by Supabase. The API source and its pinned 
 ## Deploy to Render
 
 1. Push this repository to GitHub.
-2. In Render, create a **Blueprint** from the repository and apply `render.yaml`.
-3. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` when Render prompts for the values marked `sync: false`.
+2. In Render, create or sync a **Blueprint** from the repository and apply `render.yaml`. It defines the Flask API service and the `u-loop-frontend` static site.
+3. Set the API service's `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+4. Set the `u-loop-frontend` static site's `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, then choose **Save, rebuild, and deploy**. These Vite values are embedded during the build.
 
-The blueprint installs `backend/requirements.txt`, starts Gunicorn on Render's `$PORT`, and checks `/` for health. Keep credentials in Render's environment settings or your local ignored `.env` file; do not commit them.
+The frontend builds from `frontend/` with `npm ci && npm run build` and publishes `dist/`. Render routes SPA paths back to `index.html`. The API installs `backend/requirements.txt`, starts Gunicorn on Render's `$PORT`, and checks `/` for health. Do not use a Supabase service-role key in frontend settings or commit environment files.
 
 ## API routes
 
