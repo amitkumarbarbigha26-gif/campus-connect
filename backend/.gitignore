@@ -1,0 +1,8 @@
+.env
+.agents/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+server.stdout.log
+server.stderr.log
