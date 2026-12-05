@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://demo-vsnp.onrender.com').replace(/\/$/, '');
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://campus-connect-2-ljqi.onrender.com').replace(/\/$/, '');
 
 async function request(path, options = {}) {
   let response;
@@ -32,7 +32,7 @@ export const api = {
     method: 'POST',
     body: JSON.stringify({ user_id: userId, event_id: eventId }),
   }),
-  attendees: (eventId) => request(`/api/events/${encodeURIComponent(eventId)}/registrations`),
+  attendees: (eventId, organizerId) => request(`/api/events/${encodeURIComponent(eventId)}/registrations${organizerId ? `?organizer_id=${encodeURIComponent(organizerId)}` : ''}`),
 };
 
 export function unwrapList(payload, keys = []) {

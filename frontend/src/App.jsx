@@ -79,7 +79,10 @@ function App() {
   }, []);
 
   useEffect(() => { loadEvents(); }, [loadEvents]);
-  useEffect(() => { loadRegistrations(userId); }, [loadRegistrations, userId]);
+  useEffect(() => {
+    if (userId) loadRegistrations(userId);
+    else { setRegistrations([]); setPassesError(''); setPassesLoading(false); }
+  }, [loadRegistrations, userId]);
   useEffect(() => {
     if (!toast) return undefined;
     const timer = window.setTimeout(() => setToast(''), 3500);
@@ -157,9 +160,10 @@ function App() {
   const loadAttendees = async (event) => {
     const eventId = idOf(event);
     if (attendeesEvent === String(eventId)) { setAttendeesEvent(''); return; }
+    if (!userId) { setToast('Choose your profile ID before loading this event roster.'); return; }
     setAttendeesEvent(String(eventId)); setAttendeeLoading(true); setAttendeeError(''); setAttendees([]);
     try {
-      const result = await api.attendees(eventId);
+      const result = await api.attendees(eventId, userId);
       setAttendees(unwrapList(result, ['registrations', 'attendees', 'items']));
     } catch (error) { setAttendeeError(error.message); }
     finally { setAttendeeLoading(false); }
